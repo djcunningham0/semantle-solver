@@ -1,37 +1,20 @@
 import argparse
 import random
 import numpy as np
+from numpy.linalg import norm
 
 from download_data import load_vectors
 
 DELTA = 0.05
 
 
-def cosine_similarity(a: np.array, b: np.array) -> float:
-    dot_product = np.dot(a, b)
-    norm_a = np.linalg.norm(a)
-    norm_b = np.linalg.norm(b)
-    similarity = dot_product / (norm_a * norm_b)
-    return similarity
+def semantle_similarities(vector: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    """Cosine similarity of `vector` to each row of `matrix`, on Semantle's 0-100 scale."""
+    cos_sim = matrix @ vector / (norm(matrix, axis=1) * norm(vector))
+    return cos_sim * 100
 
 
-def cosine_similarity_matrix(vector: np.array, matrix: np.array) -> np.array:
-    dot_product = np.dot(matrix, vector)
-    norm_vector = np.linalg.norm(vector)
-    norm_array = np.linalg.norm(matrix, axis=1)
-    similarity = dot_product / (norm_vector * norm_array)
-    return similarity
-
-
-def get_semantle_similarity(a: np.array, b: np.array) -> float:
-    return cosine_similarity(a, b) * 100
-
-
-def get_semantle_similarity_matrix(vector: np.array, matrix: np.array) -> np.array:
-    return cosine_similarity_matrix(vector, matrix) * 100
-
-
-def print_remaining_string(words_ary: np.array):
+def print_remaining_string(words_ary: np.ndarray):
     print(f"--------- remaining solutions: {len(words_ary):,} ---------")
 
 
@@ -65,7 +48,7 @@ def main():
         current_similarity = float(input("Similarity = "))
 
         # calculate similarities with word universe
-        similarities = get_semantle_similarity_matrix(current_v, vectors)
+        similarities = semantle_similarities(current_v, vectors)
 
         # sort words and vectors by closest to the current similarity
         sort_order = np.argsort(np.abs(similarities - current_similarity))
@@ -73,19 +56,17 @@ def main():
         vectors = vectors[sort_order]
 
         # limit to the ones that are close
-        n_keep = sum((similarities > current_similarity - DELTA) & (similarities < current_similarity + DELTA))
+        n_keep = sum(
+            (similarities > current_similarity - DELTA)
+            & (similarities < current_similarity + DELTA)
+        )
         words = words[:n_keep]
         vectors = vectors[:n_keep]
 
-        # guess the first one in the list (or one of the next 5)
+        # guess the first one in the list
         print_remaining_string(words)
         print(f"Recommended guess: {words[0]}")
         response = 0
-        #if input("See alternatives? (<Enter> for no) "):
-        #    print(f"alternatives: {[(i, x) for i, x in enumerate(words[:6])]}")
-        #    response = int(input("Used recommendation? (<Enter> for recommendation, or 1-5 for index of alternative) "))
-        #else:
-        #    response = 0
         current_word = words[response]
         current_v = vectors[response]
 
