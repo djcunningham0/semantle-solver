@@ -18,7 +18,7 @@ def print_remaining_string(words_ary: np.ndarray):
     print(f"--------- remaining solutions: {len(words_ary):,} ---------")
 
 
-def main():
+def solve() -> int:
     parser = argparse.ArgumentParser(description="Solve a Semantle puzzle.")
     parser.add_argument(
         "word",
@@ -43,9 +43,23 @@ def main():
     print(f"current guess: {current_guess}")
 
     done = False
+    n_guesses = 1
     while not done:
         # get similarity from Semantle and input here
-        current_similarity = float(input("Similarity = "))
+        try:
+            current_similarity = float(input("Similarity = "))
+            if current_similarity == 100:
+                print(f"\nSucceeded after {n_guesses} guesses!")
+                return n_guesses
+
+        except KeyboardInterrupt:
+            # user enters Ctrl-C to exit
+            print(f"\nExited after {n_guesses} guesses.")
+            return n_guesses
+
+        except ValueError:
+            # user entered invalid value for similarity
+            continue
 
         # calculate similarities with word universe
         similarities = semantle_similarities(current_v, vectors)
@@ -65,14 +79,17 @@ def main():
 
         # guess the first one in the list
         print_remaining_string(words)
-        print(f"Recommended guess: {words[0]}")
-        response = 0
-        current_word = words[response]
-        current_v = vectors[response]
+        try:
+            print(f"Next guess: {words[0]}")
+        except IndexError:
+            # no close matches remaining
+            print(f"\nNo close matches remaining. Failed after {n_guesses} guesses.")
+            return n_guesses
 
-        # input any value if the guess was correct
-        done = bool(input("Success? (<Enter> for no, anything for yes) "))
+        current_word = words[0]
+        current_v = vectors[0]
+        n_guesses += 1
 
 
 if __name__ == "__main__":
-    main()
+    solve()
